@@ -1,0 +1,37 @@
+# Local Claude Code tooling (symlinks / machine-local profiles)
+.claude/
+.axt-profile.json
+
+# Python
+__pycache__/
+*.py[cod]
+
+# OS
+.DS_Store
+
+# superpowers (auto-installed; do not track)
+.superpowers/
+docs/superpowers/
+
+# >>> skill-artifacts (auto; do not commit skill-generated output)
+.DS_Store
+/runs/
+/output/
+/outputs/
+/out/
+/generated/
+/.tmp/
+/tmp/
+__pycache__/
+.pytest_cache/
+*-run/
+*-runs/
+*-output/
+# <<< skill-artifacts
+
+.axt-profile.json*
+
+# env files
+.env*
+!.env*.example
+!.env*.template
