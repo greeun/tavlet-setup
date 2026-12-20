@@ -1,7 +1,7 @@
 ---
 name: tavlet-setup
 description: 새 프로젝트(또는 새 장비)에서 tavlet 보드 기능(/tvl, tavlet-tracker)을 쓰기 위한 최초 셋업을 한 번에 한다 — 보드 확정, PAT 자동 발급(키체인), .tavlet.json 생성, MCP headersHelper 등록, 매달 토큰 교체 일정, 연결 확인. 토큰 만료·폐기로 401·INVALID_API_TOKEN 이 날 때의 재발급, 1.5.0 이전(org 단위) 등록의 이전도 맡는다. macOS 전용. 트리거 — "tavlet 셋업", "tvl 셋업", "tvl-setup", "보드 연결 설정", "tavlet 연결", "tavlet 토큰 재발급", "새 프로젝트 tavlet", "set up tavlet board".
-version: 1.0.0
+version: 1.0.1
 ---
 
 # tavlet-setup
@@ -22,7 +22,7 @@ SCRIPT = ~/.claude/skills/tavlet-tracker/scripts/tavlet_pat.py
 |---|---|---|
 | tavlet **계정** (운영 tavlet.io) | PAT `claude-mcp-<boardId>-<ComputerName>` 발급(보드 하나에 READ·WRITE, 90일). 같은 이름의 옛 토큰은 새 토큰 시험이 통과한 뒤 폐기 | 콘솔 → API 토큰에서 폐기 |
 | macOS 키체인 | `tavlet-pat` / `<boardId>` = PAT. `tavlet-login` / `<이메일>` = 로그인 비밀번호(**사람이 넣는다**) | `security delete-generic-password -s … -a …` |
-| 프로젝트 폴더 | `.tavlet.json`(보드 좌표·가시성, 토큰 없음). 무시 대상이 아니면 `.git/info/exclude` 에 한 줄 — **`.gitignore` 와 커밋은 건드리지 않는다** | 파일 삭제 |
+| 프로젝트 폴더 | `.tavlet.json`(보드 좌표·공개 범위, 토큰 없음). 무시 대상이 아니면 `.git/info/exclude` 에 한 줄 — **`.gitignore` 와 커밋은 건드리지 않는다** | 파일 삭제 |
 | Claude Code 설정 | 이 폴더의 local 스코프 MCP `tavlet` — 정적 헤더 대신 `headersHelper` 가 키체인을 읽는다. 토큰을 바꿔도 재등록이 필요 없다 | `claude mcp remove tavlet -s local` |
 | launchd | `io.tavlet.pat-rotate.<boardId>` — 매달 1일 10시 `rotate`. 로그 `~/Library/Logs/io.tavlet.pat-rotate.<boardId>.log` | `SCRIPT schedule --board <id> --remove` |
 | 설정 | `~/.config/tavlet-tracker/config.json` 의 로그인 이메일(비밀 아님) | 파일 삭제 |
@@ -42,8 +42,8 @@ SCRIPT = ~/.claude/skills/tavlet-tracker/scripts/tavlet_pat.py
 
 | 입력 | 어디서 | 없으면 |
 |---|---|---|
-| **boardId** | 사용자가 준 보드 URL `/o/{org}/{ws}/{proj}/{boardId}` 의 **마지막 부분**(post URL 이면 `/post/` 앞 부분). 기존 `.tavlet.json` 의 `boardId` | 사용자에게 묻는다. 보드 목록을 짐작해 고르지 않는다 |
-| **가시성** | 기존 `.tavlet.json` 의 `boardVisibility` | 사용자에게 묻는다(PUBLIC·INTERNAL·PRIVATE). **어떤 `board_*` 도구도 이 값을 돌려주지 않는다.** 모르면 PUBLIC(안전 측 — tavlet-tracker 가 공개면 경고를 띄운다) |
+| **boardId** | 사용자가 준 보드 URL `/o/{org}/{ws}/{proj}/{boardId}` 의 **마지막 부분**(post URL 이면 `/post/` 앞 부분). 기존 `.tavlet.json` 의 `boardId` | 사용자에게 묻는다. 보드 목록을 짐작해 고르지 않는다. 공지사항(`NOTICE`)·릴리즈노트(`CHANGELOG`) 보드는 글을 등록할 수 없으므로 대상으로 쓰지 않는다 |
+| **공개 범위** | 기존 `.tavlet.json` 의 `boardVisibility` | 사용자에게 묻는다 — 외부 공개(`PUBLIC`, 비로그인 방문자 포함)·멤버 전용(`PRIVATE`, 기여자 포함)·스태프 전용(`INTERNAL`, 개발자 이상). 워크스페이스·프로젝트·보드 설정 중 가장 제한적인 값이 실제 공개 범위다. **어떤 `board_*` 도구도 이 값을 돌려주지 않는다.** 모르면 PUBLIC(안전 측 — tavlet-tracker 가 공개면 경고를 띄운다) |
 | **로그인 이메일** | `~/.config/tavlet-tracker/config.json` | 사용자에게 묻는다 |
 
 선택지를 물을 때는 번호를 붙이고 추천안을 첫 번째에 둔다.
@@ -79,7 +79,7 @@ python3 SCRIPT setup --board <boardId> --visibility <V> --email <이메일> [--a
 | 코드 | 뜻 | 할 일 |
 |---|---|---|
 | 0 | 완료 | 6·7단계 |
-| 3 | 사람이 할 일이 남음(비밀번호·무시 설정·가시성·다른 보드) | 출력의 안내를 사용자에게 전하고 멈춘다 |
+| 3 | 사람이 할 일이 남음(비밀번호·무시 설정·공개 범위·다른 보드) | 출력의 안내를 사용자에게 전하고 멈춘다 |
 | 1 | 실패(로그인 실패·발급 거부·연결 시험 실패 등) | 원문을 보여 주고 멈춘다. **로그인 실패를 반복 시도하지 않는다** — tavlet 은 연속 실패를 잠근다 |
 | 2 | macOS 가 아님 | 지원하지 않는다고 알린다 |
 
